@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>经济学院第二课堂服务</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #080c18;
+  --surface: rgba(255,255,255,0.04);
+  --blue: #3b82f6;
+  --blue-dim: rgba(59,130,246,0.12);
+  --amber: #f59e0b;
+  --amber-dim: rgba(245,158,11,0.12);
+  --text: #eef2ff;
+  --text-muted: #7a849b;
+  --border: rgba(255,255,255,0.06);
+  --topbar-h: 50px;
+  --radius: 18px;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Noto Sans SC', -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ============ VIEWS ============ */
+.view {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.42s cubic-bezier(0.4,0,0.2,1), opacity 0.35s ease;
+  will-change: transform, opacity;
+}
+
+/* Menu View */
+#menuView {
+  z-index: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  opacity: 1;
+  transform: translateX(0);
+}
+#menuView.out {
+  opacity: 0;
+  transform: translateX(-28%);
+  pointer-events: none;
+}
+
+/* Viewer View */
+#viewerView {
+  z-index: 2;
+  opacity: 0;
+  transform: translateX(100%);
+  pointer-events: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+#viewerView.show {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+/* ============ AMBIENT ============ */
+.glow-1 {
+  position: fixed; top: -30%; left: -15%; width: 55%; height: 55%;
+  background: radial-gradient(circle, rgba(59,130,246,0.07) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+}
+.glow-2 {
+  position: fixed; bottom: -25%; right: -15%; width: 50%; height: 50%;
+  background: radial-gradient(circle, rgba(245,158,11,0.05) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+}
+.noise {
+  position: fixed; inset: 0; opacity: 0.02; pointer-events: none; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 128px;
+}
+
+/* ============ MENU ============ */
+.menu-inner {
+  position: relative; z-index: 1;
+  min-height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 44px 24px 36px;
+}
+
+.menu-content {
+  width: 100%; max-width: 400px;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 34px;
+}
+
+/* Header */
+.header { text-align: center; opacity: 0; animation: fadeUp .6s ease forwards; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: 100px;
+  background: var(--blue-dim); border: 1px solid rgba(59,130,246,0.18);
+  font-size: 11.5px; color: var(--blue);
+  font-weight: 600; letter-spacing: .04em; margin-bottom: 18px;
+}
+.badge::before {
+  content: ''; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--blue); animation: pulse 2s ease-in-out infinite;
+}
+
+.header h1 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 26px; font-weight: 700; line-height: 1.35;
+  background: linear-gradient(160deg, #f0f4ff 30%, #93c5fd 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.header p { margin-top: 8px; font-size: 13.5px; color: var(--text-muted); font-weight: 300; }
+
+/* Cards */
+.cards { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+
+.card {
+  display: flex; align-items: center; gap: 16px;
+  padding: 22px 20px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border);
+  cursor: pointer; position: relative; overflow: hidden;
+  transition: transform .25s ease, border-color .3s ease, background .3s ease;
+  opacity: 0; animation: fadeUp .6s ease forwards;
+  -webkit-user-select: none; user-select: none;
+}
+.card:nth-child(1) { animation-delay: .12s; }
+.card:nth-child(2) { animation-delay: .24s; }
+.card:active { transform: scale(.98); }
+
+.card-glow {
+  position: absolute; inset: 0; border-radius: var(--radius);
+  opacity: 0; transition: opacity .3s ease; pointer-events: none;
+}
+.card:hover .card-glow, .card:active .card-glow { opacity: 1; }
+
+.card[data-c="blue"] .card-glow { background: radial-gradient(ellipse at 15% 50%, rgba(59,130,246,.06) 0%, transparent 70%); }
+.card[data-c="blue"]:hover, .card[data-c="blue"]:active { border-color: rgba(59,130,246,.25); background: rgba(59,130,246,.04); }
+.card[data-c="amber"] .card-glow { background: radial-gradient(ellipse at 15% 50%, rgba(245,158,11,.06) 0%, transparent 70%); }
+.card[data-c="amber"]:hover, .card[data-c="amber"]:active { border-color: rgba(245,158,11,.25); background: rgba(245,158,11,.04); }
+
+.card-icon {
+  flex-shrink: 0; width: 50px; height: 50px; border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+  position: relative; z-index: 1;
+}
+.card[data-c="blue"] .card-icon { background: linear-gradient(135deg, rgba(59,130,246,.14), rgba(59,130,246,.04)); border: 1px solid rgba(59,130,246,.12); }
+.card[data-c="amber"] .card-icon { background: linear-gradient(135deg, rgba(245,158,11,.14), rgba(245,158,11,.04)); border: 1px solid rgba(245,158,11,.12); }
+.card-icon svg { width: 22px; height: 22px; }
+
+.card-body { flex: 1; min-width: 0; position: relative; z-index: 1; }
+.card-title { font-size: 16px; font-weight: 600; margin-bottom: 3px; }
+.card-desc { font-size: 12.5px; color: var(--text-muted); font-weight: 300; }
+
+.card-arrow {
+  flex-shrink: 0; width: 18px; height: 18px; color: var(--text-muted);
+  position: relative; z-index: 1;
+  transition: transform .25s ease, color .25s ease;
+}
+.card:hover .card-arrow { transform: translateX(3px); }
+.card[data-c="blue"]:hover .card-arrow { color: var(--blue); }
+.card[data-c="amber"]:hover .card-arrow { color: var(--amber); }
+
+/* Footer */
+.menu-footer { text-align: center; opacity: 0; animation: fadeUp .6s ease forwards; animation-delay: .36s; }
+.menu-footer p { font-size: 11.5px; color: var(--text-muted); opacity: .5; font-weight: 300; line-height: 1.7; }
+
+/* ============ VIEWER ============ */
+
+/* Top bar */
+.topbar {
+  flex-shrink: 0; height: var(--topbar-h);
+  display: flex; align-items: center;
+  padding: 0 12px; gap: 8px;
+  background: rgba(8,12,24,.88);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+}
+
+.back-btn {
+  display: flex; align-items: center; gap: 3px;
+  padding: 7px 12px 7px 10px; border: none;
+  background: rgba(255,255,255,.07); border-radius: 10px;
+  color: var(--text); font-size: 13.5px; font-family: inherit;
+  font-weight: 500; cursor: pointer;
+  transition: background .2s ease;
+  -webkit-tap-highlight-color: transparent; flex-shrink: 0;
+}
+.back-btn:active { background: rgba(255,255,255,.14); }
+.back-btn svg { width: 16px; height: 16px; }
+
+.topbar-title {
+  flex: 1; text-align: center;
+  font-size: 14.5px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.topbar-ext {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px;
+  background: rgba(255,255,255,.07); color: var(--text-muted);
+  text-decoration: none; flex-shrink: 0;
+  transition: background .2s ease, color .2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.topbar-ext:active { background: rgba(255,255,255,.14); color: var(--text); }
+.topbar-ext svg { width: 16px; height: 16px; }
+
+/* Iframe area */
+.iframe-wrap { flex: 1; position: relative; overflow: hidden; }
+
+#viewerFrame {
+  width: 100%; height: 100%;
+  border: none; background: #fff;
+}
+
+/* Loading */
+.loading-state {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; background: var(--bg); z-index: 5;
+  transition: opacity .3s ease;
+}
+.loading-state.gone { opacity: 0; pointer-events: none; }
+
+.spinner {
+  width: 30px; height: 30px;
+  border: 2.5px solid rgba(255,255,255,.08);
+  border-top-color: var(--blue);
+  border-radius: 50%; animation: spin .8s linear infinite;
+}
+.loading-state p { font-size: 13px; color: var(--text-muted); font-weight: 300; }
+
+/* Fallback */
+.fallback-state {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 14px; padding: 32px;
+  background: var(--bg); z-index: 6; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .3s ease;
+}
+.fallback-state.visible { opacity: 1; pointer-events: auto; }
+
+.fallback-state > svg { width: 36px; height: 36px; color: var(--text-muted); opacity: .4; }
+
+.fallback-state p {
+  font-size: 14px; color: var(--text-muted); line-height: 1.65;
+}
+
+.fallback-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 13px 30px; border-radius: 12px;
+  background: var(--blue); color: #fff;
+  font-size: 15px; font-weight: 600; font-family: inherit;
+  text-decoration: none; border: none; cursor: pointer;
+  transition: transform .2s ease;
+  -webkit-tap-highlight-color: transparent; margin-top: 6px;
+}
+.fallback-btn:active { transform: scale(.97); }
+.fallback-btn svg { width: 16px; height: 16px; }
+
+/* ============ ANIMATIONS ============ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .35; }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 360px) {
+  .header h1 { font-size: 22px; }
+  .card { padding: 18px 16px; gap: 12px; }
+  .card-icon { width: 44px; height: 44px; border-radius: 11px; }
+}
+</style>
+</head>
+<body>
+
+<div class="glow-1"></div>
+<div class="glow-2"></div>
+<div class="noise"></div>
+
+<!-- =========== MENU VIEW =========== -->
+<div id="menuView" class="view">
+  <div class="menu-inner">
+    <div class="menu-content">
+
+      <div class="header">
+        <div class="badge">经济学院 · 第二课堂</div>
+        <h1>二课服务入口</h1>
+        <p>请选择你需要办理的业务</p>
+      </div>
+
+      <div class="cards">
+        <div class="card" data-c="blue" onclick="openViewer('https://www.kdocs.cn/etapps/query/q/wjcylMGC','学时查询')">
+          <div class="card-glow"></div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+              <rect x="9" y="3" width="6" height="4" rx="1"/>
+              <path d="M9 14l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-title">学时查询</div>
+            <div class="card-desc">查看二课学时详情与学分统计</div>
+          </div>
+          <svg class="card-arrow" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+          </svg>
+        </div>
+
+        <div class="card" data-c="amber" onclick="openViewer('https://f.kdocs.cn/g/S2Rvbmua/','密码重置')">
+          <div class="card-glow"></div>
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0110 0v4"/>
+              <circle cx="12" cy="16.5" r="1.5"/>
+            </svg>
+          </div>
+          <div class="card-body">
+            <div class="card-title">密码重置</div>
+            <div class="card-desc">提交表单重置二课查询密码</div>
+          </div>
+          <svg class="card-arrow" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="menu-footer">
+        <p>学时数据约半月更新一次<br>如有疑问请联系纪检安检部</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- =========== VIEWER VIEW =========== -->
+<div id="viewerView" class="view">
+  <nav class="topbar">
+    <button class="back-btn" onclick="goBack()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      <span>返回</span>
+    </button>
+    <span class="topbar-title" id="vTitle"></span>
+    <a class="topbar-ext" id="vExt" href="#" target="_blank" title="在新窗口打开">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+        <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+      </svg>
+    </a>
+  </nav>
+
+  <div class="iframe-wrap">
+    <iframe id="viewerFrame" sandbox="allow-scripts allow-forms allow-same-origin allow-popups"></iframe>
+
+    <div class="loading-state" id="loadingState">
+      <div class="spinner"></div>
+      <p>正在加载内容…</p>
+    </div>
+
+    <div class="fallback-state" id="fallbackState">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p>内容无法在当前页面内加载<br>请点击下方按钮在新窗口中打开</p>
+      <a class="fallback-btn" id="fallbackBtn" href="#" target="_blank">
+        打开页面
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/>
+          <polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
+        </svg>
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+const menuView    = document.getElementById('menuView');
+const viewerView  = document.getElementById('viewerView');
+const frame       = document.getElementById('viewerFrame');
+const loadingEl   = document.getElementById('loadingState');
+const fallbackEl  = document.getElementById('fallbackState');
+const vTitle      = document.getElementById('vTitle');
+const vExt        = document.getElementById('vExt');
+const fallbackBtn = document.getElementById('fallbackBtn');
+
+let fbTimer = null;
+
+function openViewer(url, title) {
+  vTitle.textContent = title;
+  vExt.href = url;
+  fallbackBtn.href = url;
+
+  /* reset */
+  loadingEl.classList.remove('gone');
+  fallbackEl.classList.remove('visible');
+  frame.src = 'about:blank';
+
+  /* transition */
+  menuView.classList.add('out');
+  viewerView.classList.add('show');
+
+  /* push state so Android back button works */
+  history.pushState({ v: true }, '');
+
+  /* load after transition */
+  setTimeout(() => { frame.src = url; }, 120);
+
+  /* fallback timer */
+  clearTimeout(fbTimer);
+  fbTimer = setTimeout(() => {
+    loadingEl.classList.add('gone');
+    fallbackEl.classList.add('visible');
+  }, 8000);
+
+  frame.onload = () => {
+    clearTimeout(fbTimer);
+    loadingEl.classList.add('gone');
+  };
+}
+
+function goBack() {
+  clearTimeout(fbTimer);
+  frame.src = 'about:blank';
+  viewerView.classList.remove('show');
+  menuView.classList.remove('out');
+}
+
+/* Android / WeChat system back button */
+window.addEventListener('popstate', () => {
+  if (viewerView.classList.contains('show')) {
+    goBack();
+  }
+});
+</script>
+</body>
+</html>
